@@ -9,12 +9,14 @@ import {
 } from "@/lib/osm";
 import type { Lead, SearchResponse } from "@/types/lead";
 
+export const maxDuration = 30;
+
 const USER_AGENT =
-  "RadarWebPro/1.0 (+https://github.com/th256405eo-hash/radarweb-pro)";
+  "RadarWebPro/1.0 (https://github.com/th256405eo-hash/radarweb-pro-next)";
 
 const OVERPASS_ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
   "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
 
@@ -139,7 +141,7 @@ async function queryOverpass(
         headers: {
           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
           "User-Agent": USER_AGENT,
-          Accept: "application/json",
+          Accept: "*/*",
         },
         body: `data=${encodeURIComponent(overpassQL)}`,
         signal: AbortSignal.timeout(14000),
