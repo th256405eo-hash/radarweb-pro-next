@@ -1,0 +1,49 @@
+export type WebsiteStatus = "no_website" | "social_only" | "has_website";
+
+export type LeadCrmStatus = "Novo" | "Contatado" | "Negociando";
+
+export interface Lead {
+  id: string;
+  osmType: "node" | "way";
+  osmId: number;
+  name: string;
+  category: string;
+  rawTag: string;
+  address: string;
+  street?: string;
+  houseNumber?: string;
+  suburb?: string;
+  city?: string;
+  phone?: string;
+  formattedPhone?: string;
+  whatsappDigits?: string;
+  website?: string;
+  instagram?: string;
+  facebook?: string;
+  socialUrl?: string;
+  openingHours?: string;
+  lat: number;
+  lon: number;
+  googleMapsUrl: string;
+  websiteStatus: WebsiteStatus;
+  priorityLabel: "Prioridade Máxima" | "Alta Prioridade" | "Site Próprio";
+  priorityScore: number;
+}
+
+export interface SearchResponse {
+  leads: Lead[];
+  meta: {
+    query: string;
+    city: string;
+    resolvedDisplayName: string;
+    lat: number;
+    lon: number;
+    radius: number;
+    total: number;
+    counts: {
+      no_website: number;
+      social_only: number;
+      has_website: number;
+    };
+  };
+}
