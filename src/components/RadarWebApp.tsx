@@ -267,7 +267,14 @@ export function RadarWebApp() {
     let no_website = 0;
     let social_only = 0;
     let has_website = 0;
-    let inProgress = 0;
+    const crmCounts: Record<LeadCrmStatus, number> = {
+      Novo: 0,
+      "Próximo Alvo": 0,
+      Contatado: 0,
+      Negociando: 0,
+      "Site Feito": 0,
+      "Impossível no Momento": 0,
+    };
 
     for (const lead of leads) {
       if (lead.websiteStatus === "no_website") no_website++;
@@ -275,7 +282,7 @@ export function RadarWebApp() {
       else has_website++;
 
       const status = crmMap[lead.id] ?? "Novo";
-      if (status === "Contatado" || status === "Negociando") inProgress++;
+      crmCounts[status] = (crmCounts[status] ?? 0) + 1;
     }
 
     return {
@@ -283,7 +290,7 @@ export function RadarWebApp() {
       no_website,
       social_only,
       has_website,
-      inProgress,
+      crmCounts,
     };
   }, [leads, crmMap]);
 
@@ -568,80 +575,127 @@ export function RadarWebApp() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-4">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-              <span>Em Prospecção (CRM)</span>
-              <CheckCircle2 className="h-4 w-4 text-sky-400" />
+          <div className="rounded-2xl border border-violet-500/25 bg-violet-500/5 p-4">
+            <div className="flex items-center justify-between text-xs font-medium text-violet-300">
+              <span>Alvos &amp; Sites Feitos</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-sky-300">
-              {counts.inProgress}
+            <p className="mt-2 text-2xl font-bold text-slate-50">
+              <span className="text-violet-300">{counts.crmCounts["Próximo Alvo"]}</span>
+              <span className="mx-1.5 text-sm font-normal text-slate-600">/</span>
+              <span className="text-emerald-300">{counts.crmCounts["Site Feito"]}</span>
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Contatados ou negociando (salvo local)
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Próximos alvos / sites já feitos
             </p>
           </div>
         </section>
 
         {/* Filter Tabs + Secondary Controls */}
-        <section className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div
-            className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5"
-            role="tablist"
-            aria-label="Filtrar empresas por presença digital"
-          >
-            {tabs.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
-                    active
-                      ? "bg-emerald-500 text-slate-950 shadow-sm"
-                      : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`rounded-md px-1.5 py-0.5 text-[11px] ${
+        <section className="mt-6 space-y-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div
+              className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5"
+              role="tablist"
+              aria-label="Filtrar empresas por presença digital"
+            >
+              {tabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                       active
-                        ? "bg-slate-950/20 text-slate-950"
-                        : "bg-slate-800 text-slate-400"
+                        ? "bg-emerald-500 text-slate-950 shadow-sm"
+                        : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"
                     }`}
                   >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    <span>{tab.label}</span>
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[11px] ${
+                        active
+                          ? "bg-slate-950/20 text-slate-950"
+                          : "bg-slate-800 text-slate-400"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-52 sm:flex-none">
+            <div className="relative flex-1 sm:w-64 lg:flex-none">
               <Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 value={textFilter}
                 onChange={(e) => setTextFilter(e.target.value)}
-                placeholder="Filtrar resultados..."
+                placeholder="Filtrar por nome, rua ou categoria..."
                 className="w-full rounded-xl border border-slate-800 bg-slate-900/80 py-2 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-500"
               />
             </div>
+          </div>
 
-            <select
-              aria-label="Filtrar por status de prospecção"
-              value={crmFilter}
-              onChange={(e) => setCrmFilter(e.target.value as CrmFilter)}
-              className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-200 outline-none focus:border-emerald-500"
-            >
-              <option value="Todos">CRM: Todos</option>
-              <option value="Novo">CRM: Novo</option>
-              <option value="Contatado">CRM: Contatado</option>
-              <option value="Negociando">CRM: Negociando</option>
-            </select>
+          {/* Pipeline Status Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Pipeline:
+            </span>
+            {(
+              [
+                { id: "Todos", label: "Todos", count: counts.all },
+                {
+                  id: "Próximo Alvo",
+                  label: "🎯 Próximo Alvo",
+                  count: counts.crmCounts["Próximo Alvo"],
+                },
+                {
+                  id: "Site Feito",
+                  label: "✅ Site Feito",
+                  count: counts.crmCounts["Site Feito"],
+                },
+                {
+                  id: "Contatado",
+                  label: "💬 Contatado",
+                  count: counts.crmCounts["Contatado"],
+                },
+                {
+                  id: "Negociando",
+                  label: "🤝 Negociando",
+                  count: counts.crmCounts["Negociando"],
+                },
+                {
+                  id: "Impossível no Momento",
+                  label: "⛔ Impossível",
+                  count: counts.crmCounts["Impossível no Momento"],
+                },
+                { id: "Novo", label: "Novo", count: counts.crmCounts["Novo"] },
+              ] as Array<{ id: CrmFilter; label: string; count: number }>
+            ).map((pill) => {
+              const active = crmFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setCrmFilter(pill.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
+                    active
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+                      : "border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                  }`}
+                >
+                  <span>{pill.label}</span>
+                  <span className="rounded bg-slate-950/60 px-1.5 py-0.5 text-[10px]">
+                    {pill.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -725,6 +779,12 @@ export function RadarWebApp() {
       <PromptModal
         key={selectedLeadForPrompt?.id ?? "closed"}
         lead={selectedLeadForPrompt}
+        crmStatus={
+          selectedLeadForPrompt
+            ? (crmMap[selectedLeadForPrompt.id] ?? "Novo")
+            : "Novo"
+        }
+        onCrmStatusChange={handleCrmStatusChange}
         onClose={() => setSelectedLeadForPrompt(null)}
       />
     </div>

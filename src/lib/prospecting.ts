@@ -754,6 +754,7 @@ export function buildSitePrompt(
   const effectiveHours =
     lead.openingHours ||
     enriched?.openingHours ||
+    enriched?.discoveredHours ||
     "Segunda a Sexta das 08h às 18h, Sábado das 08h às 12h (confirmar com o proprietário)";
   const effectiveInstagram =
     instagramOverride.trim() || lead.instagram || enriched?.instagram;
@@ -767,7 +768,11 @@ export function buildSitePrompt(
     .map((s) => s.replace(/^[-•*]\s*/, "").trim())
     .filter(Boolean);
   const effectiveMenuItems =
-    parsedMenuLines.length > 0 ? parsedMenuLines : guide.defaultMenuOrServices;
+    parsedMenuLines.length > 0
+      ? parsedMenuLines
+      : enriched?.menuHighlights && enriched.menuHighlights.length > 0
+        ? [...enriched.menuHighlights, ...guide.defaultMenuOrServices].slice(0, 6)
+        : guide.defaultMenuOrServices;
 
   const sameAsLinks = [
     effectiveInstagram,
@@ -843,11 +848,23 @@ export function buildSitePrompt(
     `- **Horário de Funcionamento:** ${effectiveHours}`,
   ];
 
+  if (enriched?.nearbyLandmarks && enriched.nearbyLandmarks.length > 0) {
+    lines.push(
+      `- **Pontos de Referência Próximos (usar na seção de Localização):** Próximo a ${enriched.nearbyLandmarks.join(", ")}`
+    );
+  }
+  if (enriched?.discoveredRating) {
+    lines.push(
+      `- **Avaliação Pública Encontrada:** ${enriched.discoveredRating} (destacar como prova social)`
+    );
+  }
   if (enriched?.email) {
     lines.push(`- **E-mail Comercial:** ${enriched.email}`);
   }
   if (effectiveInstagram) {
-    lines.push(`- **Instagram Oficial:** ${effectiveInstagram}`);
+    lines.push(
+      `- **Instagram Oficial:** ${effectiveInstagram}${enriched?.instagramHandle ? ` (${enriched.instagramHandle})` : ""}`
+    );
   }
   if (effectiveFacebook) {
     lines.push(`- **Facebook:** ${effectiveFacebook}`);

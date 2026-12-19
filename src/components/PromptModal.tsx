@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Ban,
   Check,
+  CheckCircle2,
+  Clock,
   Code2,
+  Compass,
   Copy,
   ExternalLink,
   Loader2,
@@ -14,6 +18,8 @@ import {
   SearchCheck,
   Share2,
   Sparkles,
+  Star,
+  Target,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -22,10 +28,12 @@ import {
   getNicheStyleGuide,
   type DesignThemePreset,
 } from "@/lib/prospecting";
-import type { EnrichedBusinessInfo, Lead } from "@/types/lead";
+import type { EnrichedBusinessInfo, Lead, LeadCrmStatus } from "@/types/lead";
 
 interface PromptModalProps {
   lead: Lead | null;
+  crmStatus: LeadCrmStatus;
+  onCrmStatusChange: (leadId: string, status: LeadCrmStatus) => void;
   onClose: () => void;
 }
 
@@ -45,7 +53,12 @@ const THEME_OPTIONS: Array<{ id: DesignThemePreset; label: string }> = [
   { id: "vibrant-modern", label: "Moderno Vibrante" },
 ];
 
-export function PromptModal({ lead, onClose }: PromptModalProps) {
+export function PromptModal({
+  lead,
+  crmStatus,
+  onCrmStatusChange,
+  onClose,
+}: PromptModalProps) {
   const [enriched, setEnriched] = useState<EnrichedBusinessInfo | null>(null);
   const [researching, setResearching] = useState<boolean>(Boolean(lead));
   const [researchError, setResearchError] = useState<string | null>(null);
@@ -89,7 +102,9 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
         if (data.instagram && !targetLead.instagram) {
           setInstagramOverride((prev) => prev || data.instagram || "");
         }
-        if (data.cuisine) {
+        if (data.menuHighlights && data.menuHighlights.length > 0) {
+          setMenuOrServices((prev) => prev || data.menuHighlights.join(", "));
+        } else if (data.cuisine) {
           setMenuOrServices((prev) => prev || data.cuisine || "");
         }
       } catch (err: unknown) {
@@ -104,7 +119,7 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
     []
   );
 
-  // Automatically research business details when modal opens
+  // Automatically run deep business research when modal opens
   useEffect(() => {
     if (!lead) return;
     const controller = new AbortController();
@@ -132,7 +147,9 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
         if (data.instagram && !lead.instagram) {
           setInstagramOverride((prev) => prev || data.instagram || "");
         }
-        if (data.cuisine) {
+        if (data.menuHighlights && data.menuHighlights.length > 0) {
+          setMenuOrServices((prev) => prev || data.menuHighlights.join(", "));
+        } else if (data.cuisine) {
           setMenuOrServices((prev) => prev || data.cuisine || "");
         }
         setResearching(false);
@@ -214,6 +231,10 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
     }
   };
 
+  const toggleStatus = (target: LeadCrmStatus) => {
+    onCrmStatusChange(lead.id, crmStatus === target ? "Novo" : target);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
@@ -231,7 +252,7 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
               <Sparkles className="h-3.5 w-3.5" />
-              Gerador de Prompt Pro + Pesquisa Automática + Design HTML
+              Gerador de Prompt Master + Pesquisa Profunda + Design HTML
             </div>
             <h2
               id="prompt-modal-title"
@@ -240,7 +261,7 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
               {lead.name}
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              Pronto para colar no Antigravity, Lovable, Bolt ou v0 • Segmento:{" "}
+              Pronto para Antigravity, Lovable, Bolt ou v0 • Segmento:{" "}
               <span className="text-slate-200">{lead.category}</span>
             </p>
           </div>
@@ -256,19 +277,69 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
 
         {/* Scrollable Content */}
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          {/* Automatic Research Banner */}
+          {/* Quick Status Marking Bar inside Modal */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3">
+            <span className="text-xs font-semibold text-slate-300">
+              Marcar status deste estabelecimento:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => toggleStatus("Próximo Alvo")}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                  crmStatus === "Próximo Alvo"
+                    ? "border-violet-400 bg-violet-500/25 text-violet-100"
+                    : "border-slate-700 bg-slate-900 text-slate-300 hover:border-violet-500/40"
+                }`}
+              >
+                <Target className="h-3.5 w-3.5" />
+                Próximo Alvo
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleStatus("Site Feito")}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                  crmStatus === "Site Feito"
+                    ? "border-emerald-400 bg-emerald-500/25 text-emerald-100"
+                    : "border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-500/40"
+                }`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Site Feito
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleStatus("Impossível no Momento")}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                  crmStatus === "Impossível no Momento"
+                    ? "border-rose-400 bg-rose-500/25 text-rose-100"
+                    : "border-slate-700 bg-slate-900 text-slate-300 hover:border-rose-500/40"
+                }`}
+              >
+                <Ban className="h-3.5 w-3.5" />
+                Impossível no Momento
+              </button>
+            </div>
+          </div>
+
+          {/* Automatic Deep Research Banner */}
           <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
                 {researching ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-                    Pesquisando endereço/CEP, Instagram, cardápio e dados públicos...
+                    Pesquisando endereço/CEP, referências, Instagram, cardápio, avaliações e horários...
                   </>
                 ) : (
                   <>
                     <SearchCheck className="h-4 w-4 text-emerald-400" />
-                    Dossiê do Estabelecimento Pesquisado
+                    Dossiê Pesquisado Automaticamente
+                    {enriched && (
+                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-200">
+                        Qualidade dos dados: {enriched.researchScore}%
+                      </span>
+                    )}
                   </>
                 )}
               </div>
@@ -299,6 +370,27 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
                     </span>
                   )}
 
+                  {enriched.nearbyLandmarks.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-sky-200">
+                      <Compass className="h-3.5 w-3.5" />
+                      Próx. a {enriched.nearbyLandmarks.slice(0, 2).join(", ")}
+                    </span>
+                  )}
+
+                  {enriched.discoveredRating && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-200">
+                      <Star className="h-3.5 w-3.5" />
+                      {enriched.discoveredRating}
+                    </span>
+                  )}
+
+                  {enriched.discoveredHours && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200">
+                      <Clock className="h-3.5 w-3.5 text-emerald-400" />
+                      {enriched.discoveredHours}
+                    </span>
+                  )}
+
                   {(enriched.instagram || lead.instagram) && (
                     <a
                       href={enriched.instagram || lead.instagram}
@@ -307,7 +399,7 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-pink-500/30 bg-pink-500/10 px-2.5 py-1 text-pink-200 hover:bg-pink-500/20"
                     >
                       <Share2 className="h-3.5 w-3.5" />
-                      Instagram encontrado
+                      {enriched.instagramHandle || "Instagram encontrado"}
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
@@ -466,13 +558,33 @@ export function PromptModal({ lead, onClose }: PromptModalProps) {
 
           {/* Live Prompt Preview */}
           <div>
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold text-slate-200">
-                Prompt Completo Estruturado {includeHtmlBlueprint ? "+ Design HTML" : ""}
+                Prompt Master Completo {includeHtmlBlueprint ? "+ Design HTML" : ""}
               </span>
-              <span className="text-xs text-slate-500">
-                {generatedPrompt.length.toLocaleString("pt-BR")} caracteres
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-slate-500">
+                  {generatedPrompt.length.toLocaleString("pt-BR")} caracteres
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  disabled={researching}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copiar Prompt
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-300">
               {generatedPrompt}

@@ -1,6 +1,12 @@
 export type WebsiteStatus = "no_website" | "social_only" | "has_website";
 
-export type LeadCrmStatus = "Novo" | "Contatado" | "Negociando";
+export type LeadCrmStatus =
+  | "Novo"
+  | "Próximo Alvo"
+  | "Contatado"
+  | "Negociando"
+  | "Site Feito"
+  | "Impossível no Momento";
 
 export interface Lead {
   id: string;
@@ -52,16 +58,21 @@ export interface EnrichedBusinessInfo {
   fullAddress?: string;
   postcode?: string;
   neighborhood?: string;
+  nearbyLandmarks: string[];
   email?: string;
   instagram?: string;
+  instagramHandle?: string;
   facebook?: string;
   tiktok?: string;
   menuUrl?: string;
   ifoodUrl?: string;
   discoveredPhone?: string;
+  discoveredHours?: string;
+  discoveredRating?: string;
   cuisine?: string;
   description?: string;
   openingHours?: string;
+  menuHighlights: string[];
   amenities: string[];
   paymentMethods: string[];
   webHighlights: Array<{
@@ -70,4 +81,5 @@ export interface EnrichedBusinessInfo {
     url: string;
   }>;
   sourcesChecked: string[];
+  researchScore: number;
 }
