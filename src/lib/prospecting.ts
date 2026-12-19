@@ -473,17 +473,42 @@ function buildHtmlDesignBlueprint(params: {
   const safeAddress = escapeHtmlAttr(address);
   const safePhone = escapeHtmlAttr(phone);
   const safeHours = escapeHtmlAttr(openingHours);
-  const sectionTitle =
-    guide.nicheKey === "food" ? "Destaques do Cardápio" : "Nossos Serviços & Diferenciais";
+  const isFood = guide.nicheKey === "food";
+  const sectionTitle = isFood
+    ? "Destaques do Nosso Cardápio"
+    : "Nossos Principais Serviços";
 
   const cardsHtml = menuItems
-    .slice(0, 4)
+    .slice(0, 6)
+    .map((item, idx) => {
+      const safeItem = escapeHtmlAttr(item);
+      const itemWaText = encodeURIComponent(
+        `Olá ${lead.name}! Vim pelo site e gostaria de mais informações sobre: ${item}`
+      );
+      return `        <article class="group flex flex-col justify-between rounded-2xl p-6 ${theme.twCard} transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <div>
+            <span class="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${theme.twBadge}">0${idx + 1} • Destaque</span>
+            <h3 class="mt-3 text-lg font-bold leading-snug">${safeItem}</h3>
+            <p class="mt-2 text-sm leading-relaxed opacity-80">Atendimento especializado em ${safeCity} com foco em qualidade superior, agilidade e transparência do início ao fim.</p>
+          </div>
+          <a href="${whatsappHref}?text=${itemWaText}" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide ${theme.twAccentText} hover:underline">
+            ${isFood ? "Pedir pelo WhatsApp" : "Solicitar no WhatsApp"} →
+          </a>
+        </article>`;
+    })
+    .join("\n");
+
+  const faqHtml = guide.faqSuggestions
     .map(
-      (item, idx) => `        <article class="rounded-2xl p-6 ${theme.twCard} transition hover:-translate-y-1">
-          <span class="text-xs font-semibold uppercase tracking-wider ${theme.twAccentText}">0${idx + 1} • Destaque</span>
-          <h3 class="mt-2 text-lg font-bold">${escapeHtmlAttr(item)}</h3>
-          <p class="mt-2 text-sm opacity-80">Descrição objetiva destacando qualidade, atendimento e benefício real para clientes de ${safeCity}.</p>
-        </article>`
+      (q) => `      <details class="group rounded-2xl p-5 ${theme.twCard}">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold">
+          <span>${escapeHtmlAttr(q)}</span>
+          <span class="transition-transform group-open:rotate-45 ${theme.twAccentText}">+</span>
+        </summary>
+        <p class="mt-3 text-sm leading-relaxed opacity-80">
+          Entre em contato diretamente pelo nosso WhatsApp (${safePhone}) ou visite nossa unidade em ${safeAddress} para atendimento imediato.
+        </p>
+      </details>`
     )
     .join("\n");
 
@@ -492,86 +517,177 @@ function buildHtmlDesignBlueprint(params: {
     : "";
 
   return `\`\`\`html
-<!-- Ideia de Design Base (HTML5 + Tailwind CSS) para ${safeName} -->
-<div class="min-h-screen ${theme.twBg} font-sans antialiased">
-  <!-- 1. Navbar Fixa -->
-  <header class="sticky top-0 z-40 border-b border-current/10 backdrop-blur-md">
+<!-- ====================================================================== -->
+<!-- BLUEPRINT VISUAL DE REFERÊNCIA (HTML5 + Tailwind CSS) — ${safeName}     -->
+<!-- ====================================================================== -->
+<style>
+  :root {
+    --brand-bg: ${guide.colors.bg};
+    --brand-surface: ${guide.colors.surface};
+    --brand-primary: ${guide.colors.primary};
+    --brand-accent: ${guide.colors.accent};
+    --brand-text: ${guide.colors.text};
+  }
+</style>
+
+<div class="min-h-screen ${theme.twBg} font-sans antialiased selection:bg-emerald-500/30">
+  <!-- 1. Navbar Fixa com Glassmorphism -->
+  <header class="sticky top-0 z-40 border-b border-current/10 backdrop-blur-lg">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-      <a href="#" class="text-xl font-extrabold tracking-tight">${safeName}</a>
-      <nav class="hidden items-center gap-6 text-sm font-medium md:flex">
-        <a href="#servicos" class="opacity-80 hover:opacity-100">${guide.nicheKey === "food" ? "Cardápio" : "Serviços"}</a>
-        <a href="#sobre" class="opacity-80 hover:opacity-100">Sobre</a>
-        <a href="#localizacao" class="opacity-80 hover:opacity-100">Localização</a>
+      <a href="#" class="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+        <span class="inline-block h-3 w-3 rounded-full bg-current ${theme.twAccentText}"></span>
+        ${safeName}
+      </a>
+      <nav class="hidden items-center gap-7 text-sm font-medium md:flex">
+        <a href="#servicos" class="opacity-80 transition hover:opacity-100">${isFood ? "Cardápio" : "Serviços"}</a>
+        <a href="#sobre" class="opacity-80 transition hover:opacity-100">Sobre Nós</a>
+        <a href="#depoimentos" class="opacity-80 transition hover:opacity-100">Avaliações</a>
+        <a href="#faq" class="opacity-80 transition hover:opacity-100">Dúvidas</a>
+        <a href="#localizacao" class="opacity-80 transition hover:opacity-100">Localização</a>
       </nav>
       <a href="${whatsappHref}" target="_blank" rel="noopener noreferrer" class="rounded-full px-5 py-2.5 text-sm font-bold shadow-lg transition ${theme.twPrimaryBtn}">
-        WhatsApp
+        Falar no WhatsApp
       </a>
     </div>
   </header>
 
-  <!-- 2. Hero de Alta Conversão -->
-  <section class="mx-auto grid max-w-6xl items-center gap-10 px-6 py-16 md:grid-cols-2 md:py-24">
-    <div>
-      <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${theme.twBadge}">
-        ${safeCategory} em ${safeCity}
+  <!-- 2. Hero de Alta Conversão (Above the Fold) -->
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-12 md:py-24">
+    <div class="md:col-span-7">
+      <span class="inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-bold tracking-wide ${theme.twBadge}">
+        ★ ${safeCategory} em ${safeCity}
       </span>
-      <h1 class="mt-4 text-4xl font-extrabold leading-tight tracking-tight md:text-5xl">
-        ${safeName}: referência em ${safeCategory.toLowerCase()} para você em ${safeCity}
+      <h1 class="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+        ${safeName}: excelência em ${safeCategory.toLowerCase()} para quem busca o melhor em ${safeCity}
       </h1>
-      <p class="mt-4 text-base leading-relaxed opacity-80">
-        Atendimento próximo, qualidade comprovada e praticidade para falar direto com nossa equipe pelo WhatsApp.
+      <p class="mt-5 max-w-xl text-base leading-relaxed opacity-80 sm:text-lg">
+        Atendimento próximo, padrão elevado de qualidade e contato direto no WhatsApp para tirar dúvidas, ${isFood ? "fazer seu pedido ou reservar sua mesa" : "solicitar orçamento ou agendar seu horário"} sem burocracia.
       </p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href="${whatsappHref}" target="_blank" rel="noopener noreferrer" class="rounded-xl px-6 py-3.5 text-sm font-bold shadow-lg transition ${theme.twPrimaryBtn}">
+      <div class="mt-8 flex flex-wrap gap-3.5">
+        <a href="${whatsappHref}" target="_blank" rel="noopener noreferrer" class="rounded-xl px-7 py-4 text-sm font-bold shadow-xl transition ${theme.twPrimaryBtn}">
           ${escapeHtmlAttr(guide.ctaText)}
         </a>
-        <a href="#localizacao" class="rounded-xl border border-current/20 px-6 py-3.5 text-sm font-semibold transition hover:bg-current/5">
-          Como Chegar
+        <a href="#servicos" class="rounded-xl border border-current/20 px-6 py-4 text-sm font-semibold transition hover:bg-current/5">
+          ${isFood ? "Explorar Cardápio" : "Conhecer Serviços"}
         </a>
       </div>
+      <!-- Micro Prova Social -->
+      <div class="mt-8 flex flex-wrap items-center gap-6 border-t border-current/10 pt-6 text-xs opacity-80">
+        <div><strong class="block text-base font-extrabold ${theme.twAccentText}">100% Local</strong>Atendimento em ${safeCity}</div>
+        <div><strong class="block text-base font-extrabold ${theme.twAccentText}">Resposta Rápida</strong>Direto no WhatsApp</div>
+        <div><strong class="block text-base font-extrabold ${theme.twAccentText}">Fácil Acesso</strong>Localização central</div>
+      </div>
     </div>
-    <!-- Card Visual / Fotografia em Destaque -->
-    <div class="aspect-[4/3] overflow-hidden rounded-3xl ${theme.twCard} p-6 flex flex-col justify-end">
-      <p class="text-xs uppercase tracking-widest ${theme.twAccentText}">Atendimento Local</p>
-      <p class="mt-1 text-lg font-bold">${safeAddress}</p>
-      <p class="text-sm opacity-75">${safeHours}</p>
+
+    <!-- Card Visual / Fotografia Editorial -->
+    <div class="md:col-span-5">
+      <div class="relative aspect-[4/5] overflow-hidden rounded-3xl p-6 flex flex-col justify-end ${theme.twCard}">
+        <!-- Substituir por foto real ou imagem de alta resolução do nicho com overlay gradiente -->
+        <div class="rounded-2xl border border-current/10 bg-black/40 p-5 backdrop-blur-md">
+          <p class="text-[11px] font-bold uppercase tracking-widest ${theme.twAccentText}">Visite Nossa Unidade</p>
+          <p class="mt-1.5 text-base font-bold leading-snug">${safeAddress}</p>
+          <p class="mt-1 text-xs opacity-80">${safeHours}</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- 3. ${sectionTitle} -->
-  <section id="servicos" class="mx-auto max-w-6xl px-6 py-16">
-    <div class="max-w-2xl">
-      <h2 class="text-3xl font-bold tracking-tight">${sectionTitle}</h2>
-      <p class="mt-2 text-sm opacity-75">Conheça o que torna a ${safeName} a escolha preferida na região.</p>
+  <!-- 3. Faixa de Diferenciais Rápidos -->
+  <section class="border-y border-current/10 py-10">
+    <div class="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-6 md:grid-cols-4">
+      <div><h3 class="text-sm font-bold">Qualidade Comprovada</h3><p class="mt-1 text-xs opacity-75">Cuidado em cada detalhe do atendimento.</p></div>
+      <div><h3 class="text-sm font-bold">Atendimento Ágil</h3><p class="mt-1 text-xs opacity-75">Agendamento e orçamento direto no WhatsApp.</p></div>
+      <div><h3 class="text-sm font-bold">Pagamento Facilitado</h3><p class="mt-1 text-xs opacity-75">Pix, cartões de crédito e débito.</p></div>
+      <div><h3 class="text-sm font-bold">Referência Local</h3><p class="mt-1 text-xs opacity-75">Reconhecida por clientes de ${safeCity}.</p></div>
     </div>
-    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+  </section>
+
+  <!-- 4. ${sectionTitle} -->
+  <section id="servicos" class="mx-auto max-w-6xl px-6 py-20">
+    <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div class="max-w-2xl">
+        <span class="text-xs font-bold uppercase tracking-widest ${theme.twAccentText}">${isFood ? "Sabor & Qualidade" : "Soluções Completas"}</span>
+        <h2 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">${sectionTitle}</h2>
+        <p class="mt-2 text-sm opacity-75">Conheça nossas principais opções pensadas para superar suas expectativas.</p>
+      </div>
+      <a href="${whatsappHref}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold ${theme.twAccentText} hover:underline">
+        Falar com a equipe →
+      </a>
+    </div>
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 ${cardsHtml}
     </div>
   </section>
 
-  <!-- 4. Localização + Google Maps + Contato -->
-  <section id="localizacao" class="mx-auto max-w-6xl px-6 py-16">
-    <div class="grid gap-8 rounded-3xl p-8 ${theme.twCard} md:grid-cols-2">
-      <div class="space-y-4">
-        <h2 class="text-2xl font-bold">Visite a ${safeName}</h2>
-        <p class="text-sm opacity-80"><strong>Endereço:</strong> ${safeAddress}</p>
-        <p class="text-sm opacity-80"><strong>Telefone / WhatsApp:</strong> ${safePhone}</p>
-        <p class="text-sm opacity-80"><strong>Horário:</strong> ${safeHours}</p>
-        <div class="flex flex-wrap gap-4 pt-2 text-sm font-semibold">
-          <a href="${lead.googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="underline ${theme.twAccentText}">Abrir no Google Maps</a>${instagramLinkHtml}
-        </div>
-      </div>
-      <iframe
-        title="Mapa de localização ${safeName}"
-        src="https://maps.google.com/maps?q=${lead.lat},${lead.lon}&z=16&output=embed"
-        class="h-64 w-full rounded-2xl border-0"
-        loading="lazy"
-      ></iframe>
+  <!-- 5. Depoimentos de Clientes Locais -->
+  <section id="depoimentos" class="mx-auto max-w-6xl px-6 py-16">
+    <h2 class="text-center text-3xl font-extrabold tracking-tight">O que nossos clientes em ${safeCity} dizem</h2>
+    <div class="mt-10 grid gap-6 md:grid-cols-3">
+      <blockquote class="rounded-2xl p-6 ${theme.twCard}">
+        <p class="text-sm ${theme.twAccentText}">★★★★★</p>
+        <p class="mt-3 text-sm leading-relaxed opacity-85">"Atendimento impecável desde o primeiro contato no WhatsApp. Recomendo de olhos fechados para todo mundo em ${safeCity}!"</p>
+        <footer class="mt-4 text-xs font-bold opacity-70">— Cliente Verificado • ${safeCity}</footer>
+      </blockquote>
+      <blockquote class="rounded-2xl p-6 ${theme.twCard}">
+        <p class="text-sm ${theme.twAccentText}">★★★★★</p>
+        <p class="mt-3 text-sm leading-relaxed opacity-85">"Excelente estrutura, equipe super atenciosa e ótimo custo-benefício. Voltarei com certeza."</p>
+        <footer class="mt-4 text-xs font-bold opacity-70">— Cliente Local • ${safeCity}</footer>
+      </blockquote>
+      <blockquote class="rounded-2xl p-6 ${theme.twCard}">
+        <p class="text-sm ${theme.twAccentText}">★★★★★</p>
+        <p class="mt-3 text-sm leading-relaxed opacity-85">"Qualidade diferenciada na região. Fácil de chegar e atendimento muito ágil."</p>
+        <footer class="mt-4 text-xs font-bold opacity-70">— Cliente Recorrente • ${safeCity}</footer>
+      </blockquote>
     </div>
   </section>
 
-  <!-- 5. Botão Flutuante de WhatsApp -->
-  <a href="${whatsappHref}" target="_blank" rel="noopener noreferrer" aria-label="Chamar no WhatsApp" class="fixed bottom-5 right-5 z-50 rounded-full px-5 py-3.5 text-sm font-bold shadow-2xl transition ${theme.twPrimaryBtn}">
+  <!-- 6. Perguntas Frequentes (FAQ Acordeão) -->
+  <section id="faq" class="mx-auto max-w-4xl px-6 py-16">
+    <h2 class="text-center text-3xl font-extrabold tracking-tight">Perguntas Frequentes</h2>
+    <div class="mt-8 space-y-3">
+${faqHtml}
+    </div>
+  </section>
+
+  <!-- 7. Localização + Google Maps Incorporado + Contato -->
+  <section id="localizacao" class="mx-auto max-w-6xl px-6 py-20">
+    <div class="grid gap-8 rounded-3xl p-8 ${theme.twCard} lg:grid-cols-12">
+      <div class="space-y-4 lg:col-span-5">
+        <span class="text-xs font-bold uppercase tracking-widest ${theme.twAccentText}">Onde Estamos</span>
+        <h2 class="text-3xl font-extrabold">Visite a ${safeName}</h2>
+        <p class="text-sm leading-relaxed opacity-80"><strong>Endereço:</strong> ${safeAddress}</p>
+        <p class="text-sm leading-relaxed opacity-80"><strong>Telefone / WhatsApp:</strong> ${safePhone}</p>
+        <p class="text-sm leading-relaxed opacity-80"><strong>Horário:</strong> ${safeHours}</p>
+        <div class="flex flex-wrap gap-4 pt-2 text-sm font-bold">
+          <a href="${lead.googleMapsUrl}" target="_blank" rel="noopener noreferrer" class="underline ${theme.twAccentText}">Traçar Rota no Google Maps</a>${instagramLinkHtml}
+        </div>
+        <div class="pt-4">
+          <a href="${whatsappHref}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center rounded-xl px-6 py-3.5 text-sm font-bold shadow-lg transition ${theme.twPrimaryBtn}">
+            ${escapeHtmlAttr(guide.ctaText)}
+          </a>
+        </div>
+      </div>
+      <div class="lg:col-span-7">
+        <iframe
+          title="Mapa de localização ${safeName}"
+          src="https://maps.google.com/maps?q=${lead.lat},${lead.lon}&z=16&output=embed"
+          class="h-80 w-full rounded-2xl border-0 lg:h-full lg:min-h-[340px]"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+        ></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Footer Profissional -->
+  <footer class="border-t border-current/10 py-10 text-center text-xs opacity-70">
+    <p class="font-bold">${safeName} — ${safeCategory} em ${safeCity}</p>
+    <p class="mt-1">${safeAddress} • ${safePhone}</p>
+    <p class="mt-3">© 2026 ${safeName}. Todos os direitos reservados.</p>
+  </footer>
+
+  <!-- 9. Botão Flutuante de WhatsApp -->
+  <a href="${whatsappHref}" target="_blank" rel="noopener noreferrer" aria-label="Chamar no WhatsApp" class="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-bold shadow-2xl transition hover:scale-105 ${theme.twPrimaryBtn}">
     💬 Falar no WhatsApp
   </a>
 </div>
@@ -626,6 +742,8 @@ export function buildSitePrompt(
 
   const guide = getNicheStyleGuide(lead.category, lead.name);
   const theme = getThemeOverrideNote(themePreset, guide);
+  const isFood = guide.nicheKey === "food";
+  const cityLabel = lead.city || "sua cidade";
 
   const effectiveAddress = enriched?.fullAddress || lead.address;
   const effectivePhone =
@@ -651,25 +769,85 @@ export function buildSitePrompt(
   const effectiveMenuItems =
     parsedMenuLines.length > 0 ? parsedMenuLines : guide.defaultMenuOrServices;
 
+  const sameAsLinks = [
+    effectiveInstagram,
+    effectiveFacebook,
+    enriched?.tiktok,
+    enriched?.ifoodUrl,
+  ].filter(Boolean) as string[];
+
+  const jsonLd = JSON.stringify(
+    {
+      "@context": "https://schema.org",
+      "@type": guide.schemaType,
+      name: lead.name,
+      description:
+        enriched?.description ||
+        `${lead.name} — ${lead.category} em ${cityLabel}. Atendimento local e contato direto pelo WhatsApp.`,
+      telephone: effectivePhone,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: effectiveAddress,
+        addressLocality: cityLabel,
+        postalCode: enriched?.postcode || undefined,
+        addressCountry: "BR",
+      },
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: lead.lat,
+        longitude: lead.lon,
+      },
+      openingHours: effectiveHours,
+      sameAs: sameAsLinks.length > 0 ? sameAsLinks : undefined,
+    },
+    null,
+    2
+  );
+
   const lines: string[] = [
-    `Atue como um Designer UI/UX Sênior e Engenheiro Front-end Especialista em Conversão Local.`,
-    `Crie um site completo, moderno, ultra rápido e 100% responsivo para o estabelecimento real abaixo, pronto para produção:`,
+    `# BRIEFING MASTER DE CRIAÇÃO DE SITE PROFISSIONAL — ${lead.name.toUpperCase()}`,
     ``,
-    `## 1. Dossiê Completo do Estabelecimento (Dados Pesquisados)`,
+    `Atue como um **Diretor de Arte, Designer UI/UX Sênior, Copywriter de Conversão Local e Engenheiro Front-end Sênior** (especialista em Next.js / React / Tailwind CSS e HTML5 semântico).`,
+    `Sua missão é projetar e codificar do zero um **site institucional e comercial de nível de agência**, ultra rápido, visualmente memorável, 100% responsivo (mobile-first) e altamente focado em gerar contatos reais no WhatsApp e visitas presenciais para o estabelecimento abaixo.`,
+    ``,
+    `---`,
+    ``,
+    `## 1. ESTRATÉGIA COMERCIAL, PÚBLICO-ALVO (ICP) E POSICIONAMENTO`,
+    `- **Objetivo Principal do Site:** Converter visitantes vindos do Google Search, Google Maps e Instagram em **mensagens qualificadas no WhatsApp**, ligações, pedidos ou visitas à loja física.`,
+    `- **Perfil do Cliente Ideal (ICP):** Moradores e visitantes de **${cityLabel}** e região que pesquisam no celular por *"${lead.category.toLowerCase()} perto de mim"* ou *"${lead.category.toLowerCase()} em ${cityLabel}"* e tomam decisão em menos de 15 segundos com base em confiança visual, clareza de oferta, endereço fácil e contato rápido.`,
+    `- **Gatilhos de Conversão Obrigatórios:**`,
+    `  1. **Clareza Imediata (Above the Fold):** deixar óbvio nos primeiros 3 segundos o que a empresa faz, onde fica e como chamar no WhatsApp.`,
+    `  2. **Autoridade Local:** destacar a presença em ${cityLabel}, endereço verificável com Google Maps incorporado e avaliações de clientes.`,
+    `  3. **Fricção Zero:** todo serviço/item deve ter um CTA direto que abre o WhatsApp já com uma mensagem contextualizada.`,
+    ``,
+    `### Sugestões de Headlines & Subheadlines de Alta Conversão (use ou refine no Hero)`,
+    `- **Opção 1 (Autoridade Local):** *"${lead.name}: referência em ${lead.category.toLowerCase()} em ${cityLabel}"* — Subheadline: *"Qualidade comprovada, atendimento próximo e facilidade para ${isFood ? "pedir ou reservar" : "agendar ou solicitar orçamento"} direto pelo WhatsApp."*`,
+    `- **Opção 2 (Benefício Direto):** *"O padrão de ${lead.category.toLowerCase()} que você procura em ${cityLabel}, agora a um clique no WhatsApp"* — Subheadline: *"Estrutura acolhedora, equipe dedicada e localização privilegiada em ${effectiveAddress}."*`,
+    `- **Opção 3 (Conversão Rápida):** *"${lead.name} — ${isFood ? "Sabor, frescor e entrega rápida" : "Confiança, agilidade e excelência"} em ${cityLabel}"* — Subheadline: *"Fale diretamente com nossa equipe agora mesmo e descubra por que somos a escolha preferida da região."*`,
+    ``,
+    `---`,
+    ``,
+    `## 2. DOSSIÊ COMPLETO DO ESTABELECIMENTO (DADOS REAIS PESQUISADOS)`,
+    `> **Regra Crítica:** Utilize EXATAMENTE os dados reais abaixo. Nunca substitua por telefones, endereços ou nomes fictícios.`,
+    ``,
     `- **Nome Oficial:** ${lead.name}`,
     `- **Segmento / Nicho:** ${lead.category}${enriched?.cuisine ? ` (${enriched.cuisine})` : ""}`,
+    `- **Cidade / Região:** ${cityLabel}`,
     `- **Endereço Completo:** ${effectiveAddress}`,
-    `- **Coordenadas / Google Maps:** ${lead.lat.toFixed(5)}, ${lead.lon.toFixed(5)} | Link: ${lead.googleMapsUrl}`,
-    `- **Iframe do Mapa:** \`https://maps.google.com/maps?q=${lead.lat},${lead.lon}&z=16&output=embed\``,
-    `- **Telefone / WhatsApp:** ${effectivePhone}${lead.whatsappDigits ? ` (Link direto: ${whatsappHref})` : ""}`,
+    `- **Bairro / CEP:** ${enriched?.neighborhood || lead.suburb || "Centro / Região"} ${enriched?.postcode ? `• CEP ${enriched.postcode}` : ""}`,
+    `- **Coordenadas Exatas:** \`${lead.lat.toFixed(6)}, ${lead.lon.toFixed(6)}\``,
+    `- **Link Google Maps (Traçar Rota):** ${lead.googleMapsUrl}`,
+    `- **Iframe Embed do Google Maps:** \`https://maps.google.com/maps?q=${lead.lat},${lead.lon}&z=16&output=embed\``,
+    `- **Telefone / WhatsApp:** ${effectivePhone}`,
+    `- **Link Direto WhatsApp:** \`${whatsappHref}\``,
     `- **Horário de Funcionamento:** ${effectiveHours}`,
   ];
 
   if (enriched?.email) {
-    lines.push(`- **E-mail:** ${enriched.email}`);
+    lines.push(`- **E-mail Comercial:** ${enriched.email}`);
   }
   if (effectiveInstagram) {
-    lines.push(`- **Instagram:** ${effectiveInstagram}`);
+    lines.push(`- **Instagram Oficial:** ${effectiveInstagram}`);
   }
   if (effectiveFacebook) {
     lines.push(`- **Facebook:** ${effectiveFacebook}`);
@@ -684,56 +862,96 @@ export function buildSitePrompt(
     lines.push(`- **Cardápio / Menu Digital Encontrado:** ${enriched.menuUrl}`);
   }
   if (enriched?.description) {
-    lines.push(`- **Descrição Registrada:** ${enriched.description}`);
+    lines.push(`- **Descrição Oficial Registrada:** ${enriched.description}`);
   }
   if (enriched?.amenities && enriched.amenities.length > 0) {
-    lines.push(`- **Comodidades & Estrutura:** ${enriched.amenities.join(", ")}`);
+    lines.push(`- **Comodidades & Estrutura Confirmadas:** ${enriched.amenities.join(", ")}`);
   }
   if (enriched?.paymentMethods && enriched.paymentMethods.length > 0) {
-    lines.push(`- **Formas de Pagamento:** ${enriched.paymentMethods.join(", ")}`);
+    lines.push(`- **Formas de Pagamento Confirmadas:** ${enriched.paymentMethods.join(", ")}`);
   }
 
   if (enriched?.webHighlights && enriched.webHighlights.length > 0) {
     lines.push(``);
-    lines.push(`### Contexto Extra Encontrado na Pesquisa Pública`);
-    for (const hit of enriched.webHighlights.slice(0, 3)) {
+    lines.push(`### Informações e Menções Reais Encontradas na Pesquisa Web`);
+    for (const hit of enriched.webHighlights.slice(0, 4)) {
       if (hit.snippet) {
-        lines.push(`- **${hit.title}:** ${hit.snippet}`);
+        lines.push(`- **${hit.title}** (${hit.url}): ${hit.snippet}`);
       }
     }
   }
 
   lines.push(
     ``,
-    `## 2. ${guide.nicheKey === "food" ? "Cardápio & Principais Produtos" : "Principais Serviços & Ofertas"}`,
-    ...effectiveMenuItems.map((item) => `- ${item}`)
+    `---`,
+    ``,
+    `## 3. ${isFood ? "CARDÁPIO, PRODUTOS E CATEGORIAS EM DESTAQUE" : "CATÁLOGO DE SERVIÇOS, SOLUÇÕES E OFERTAS"}`,
+    `Estruture uma seção interativa com categorias/filtros claros e cards detalhados para os seguintes itens (cada card deve ter título, descrição persuasiva de 2 linhas, selo de destaque e botão *"${isFood ? "Pedir no WhatsApp" : "Consultar no WhatsApp"}"* com mensagem pré-preenchida citando o item):`,
+    ...effectiveMenuItems.map((item, idx) => `${idx + 1}. **${item}**`),
+    ...(enriched?.ifoodUrl
+      ? [
+          ``,
+          `- Destaque também um botão secundário **"Pedir pelo iFood"** apontando para: ${enriched.ifoodUrl}`,
+        ]
+      : []),
+    ...(enriched?.menuUrl && enriched.menuUrl !== enriched.ifoodUrl
+      ? [`- Inclua botão **"Ver Cardápio Digital Completo"** apontando para: ${enriched.menuUrl}`]
+      : [])
   );
 
   if (extraDifferentials.trim()) {
-    lines.push(``, `## 3. Diferenciais Exclusivos da Empresa`, extraDifferentials.trim());
+    lines.push(
+      ``,
+      `### Diferenciais Exclusivos Informados pelo Cliente (Destaque Obrigatório)`,
+      extraDifferentials.trim()
+    );
   }
 
   lines.push(
     ``,
-    `## 4. Direção Visual & Design System`,
-    `- **Atmosfera / Mood:** ${guide.mood}`,
-    `- **Paleta de Cores:** ${theme.palette}`,
+    `---`,
+    ``,
+    `## 4. DESIGN SYSTEM COMPLETO, TIPOGRAFIA, FOTOGRAFIA E MOTION`,
+    `- **Atmosfera / Direção Criativa:** ${guide.mood}`,
+    `- **Paleta de Cores Oficial:** ${theme.palette}`,
+    `- **Tokens CSS Recomendados:**`,
+    `  - \`--bg: ${guide.colors.bg}\` | \`--surface: ${guide.colors.surface}\` | \`--primary: ${guide.colors.primary}\` | \`--accent: ${guide.colors.accent}\` | \`--text: ${guide.colors.text}\``,
     `- **Tipografia (Google Fonts):** ${guide.typography}`,
-    `- **CTA Principal:** "${guide.ctaText}" apontando para \`${whatsappHref}\` com mensagem pré-preenchida.`,
-    `- **Acabamento Visual:** Bordas arredondadas consistentes (\`rounded-2xl\` / \`rounded-3xl\`), micro-interações sutis ao passar o mouse, contraste WCAG AA+, espaçamento generoso e foco mobile-first.`,
+    `  - **H1 Display:** \`text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08]\``,
+    `  - **H2 Seções:** \`text-3xl sm:text-4xl font-extrabold tracking-tight\``,
+    `  - **Body:** \`text-base leading-relaxed\` com excelente contraste (WCAG AA mínimo 4.5:1).`,
+    `- **Direção de Fotografia e Mídia:**`,
+    `  - Utilize imagens de altíssima qualidade, coerentes com o nicho *"${lead.category}"* (fotos reais do ambiente, equipe ou produtos; se usar banco de imagens temporário, use Unsplash em alta resolução com proporção travada \`aspect-[4/3]\` ou \`aspect-[4/5]\` e \`object-cover\`, nunca imagens distorcidas ou genéricas de banco corporativo artificial).`,
+    `- **Micro-interações e Motion:**`,
+    `  - Transições suaves (\`transition-all duration-300 ease-out\`), elevação leve nos cards ao passar o mouse (\`hover:-translate-y-1\`), menu mobile animado, acordeão suave no FAQ e botão flutuante de WhatsApp com sombra de destaque.`,
     ``,
-    `## 5. Arquitetura Detalhada das Seções`,
-    ...guide.sections.map((section, idx) => `${idx + 1}. **Seção ${idx + 1}:** ${section}`),
+    `---`,
     ``,
-    `### Sugestões de Perguntas para o FAQ`,
-    ...guide.faqSuggestions.map((q) => `- ${q}`)
+    `## 5. ARQUITETURA DETALHADA DAS 10 SEÇÕES DA PÁGINA`,
+    `Construa a página seguindo esta jornada completa de persuasão:`,
+    `1. **Navbar Fixa (Sticky Glassmorphism):** Logo tipográfico de **${lead.name}**, menu âncora (*${isFood ? "Cardápio" : "Serviços"}, Sobre, Avaliações, Dúvidas, Localização*), botão CTA primário de WhatsApp e menu hambúrguer responsivo no mobile.`,
+    `2. **Hero Above-the-Fold (2 Colunas):** Badge local (*"${lead.category} em ${cityLabel}"*), Headline de alto impacto, Subheadline clara, botão primário (**"${guide.ctaText}"**), botão secundário (*"Ver ${isFood ? "Cardápio" : "Serviços"}"*), micro-barra de credibilidade com 3 selos e card visual/foto principal com endereço e horário.`,
+    `3. **Faixa de Diferenciais Rápidos (4 Pilares):** Grid horizontal com ícones Lucide destacando atendimento ágil, qualidade, formas de pagamento (Pix/Cartão) e localização estratégica.`,
+    `4. **${isFood ? "Cardápio Interativo por Categorias" : "Catálogo Detalhado de Serviços"}:** Abas de filtro + grid responsivo de cards com descrição real e CTA direto no WhatsApp por item.`,
+    `5. **Experiência / Como Funciona em 3 Passos + Galeria Visual:** Explique em 3 etapas simples como o cliente é atendido (1. Contato rápido no WhatsApp → 2. ${isFood ? "Preparo fresco / Pedido confirmado" : "Avaliação ou orçamento transparente"} → 3. ${isFood ? "Entrega rápida ou retirada" : "Execução com qualidade e garantia"}) e exiba uma galeria moderna com link para o Instagram.`,
+    `6. **Sobre a ${lead.name} & Estrutura Local:** Conte uma história autêntica valorizando o atendimento humano em ${cityLabel}, compromisso com qualidade e diferenciais físicos da unidade.`,
+    `7. **Prova Social & Avaliações 5 Estrelas:** 3 a 4 depoimentos naturais e críveis de clientes de ${cityLabel} + botão *"Ver avaliações no Google Maps"*.`,
+    `8. **Perguntas Frequentes (FAQ Interativo em Acordeão):** Responda de forma clara e acolhedora pelo menos 5 dúvidas reais do cliente:`,
+    ...guide.faqSuggestions.map((q) => `   - ${q}`),
+    `   - Onde exatamente fica localizada a ${lead.name} e como chegar pelo Google Maps?`,
+    `   - Quais são os canais mais rápidos para falar com a equipe hoje?`,
+    `9. **Localização Interativa & Contato Completo:** Grid 2 colunas com \`<iframe>\` do Google Maps nas coordenadas exatas (${lead.lat.toFixed(5)}, ${lead.lon.toFixed(5)}), endereço completo + CEP, horários formatados, botão *"Traçar Rota"*, redes sociais e um **mini-formulário inteligente** (Nome + Mensagem/Assunto) que ao enviar abre diretamente o WhatsApp da empresa com o texto montado.`,
+    `10. **CTA Final de Fechamento + Footer Profissional + Botão Flutuante de WhatsApp:** Banner final de alto contraste convidando para contato imediato, rodapé completo em 3 colunas com links rápidos e copyright, e botão flutuante fixo de WhatsApp no canto inferior direito.`,
+    ...guide.sections.map((section, idx) => `   - *Reforço do Nicho ${idx + 1}:* ${section}`)
   );
 
   if (includeHtmlBlueprint) {
     lines.push(
       ``,
-      `## 6. Ideias de Design em HTML (Blueprint Visual de Referência)`,
-      `Use a estrutura HTML + Tailwind CSS abaixo como referência visual e estrutural inicial (pode evoluir com ícones Lucide, fotos reais/Unsplash do nicho e animações suaves):`,
+      `---`,
+      ``,
+      `## 6. IDEIAS DE DESIGN EM HTML5 + TAILWIND CSS (BLUEPRINT VISUAL COMPLETO)`,
+      `Utilize o blueprint HTML + Tailwind abaixo como base visual e estrutural (já preenchido com os dados reais de **${lead.name}**, paleta do nicho, cards, depoimentos, FAQ em \`<details>\`, mapa incorporado e CTA flutuante). Evolua com ícones Lucide, interatividade React/JS e fotografias de alta qualidade:`,
       ``,
       buildHtmlDesignBlueprint({
         lead,
@@ -751,11 +969,20 @@ export function buildSitePrompt(
 
   lines.push(
     ``,
-    `## ${includeHtmlBlueprint ? "7" : "6"}. SEO Local, Dados Estruturados e Requisitos Técnicos`,
-    `- Inclua JSON-LD \`@type: "${guide.schemaType}"\` no \`<head>\` com nome, endereço, telefone, coordenadas (${lead.lat}, ${lead.lon}) e horário de funcionamento.`,
-    `- Meta tags otimizadas para buscas locais como "${lead.category} em ${lead.city || "região"}" e "${lead.name}".`,
-    `- Copywriting 100% em Português do Brasil, persuasivo e natural (proibido usar Lorem Ipsum).`,
-    `- Botão flutuante de WhatsApp fixo no canto inferior direito + menu mobile responsivo.`
+    `---`,
+    ``,
+    `## ${includeHtmlBlueprint ? "7" : "6"}. SEO LOCAL AVANÇADO, JSON-LD PRONTO E CHECKLIST DE QUALIDADE`,
+    `### Dados Estruturados JSON-LD (Inserir no \`<head>\` da página)`,
+    `\`\`\`json`,
+    jsonLd,
+    `\`\`\``,
+    ``,
+    `### Requisitos Técnicos & Checklist Anti-Erros`,
+    `- **Meta Tags SEO:** \`<title>${lead.name} | ${lead.category} em ${cityLabel}</title>\`, \`meta description\` persuasiva de até 155 caracteres e Open Graph (\`og:title\`, \`og:description\`, \`og:locale="pt_BR"\`).`,
+    `- **Performance:** Imagens com \`loading="lazy"\` abaixo da dobra, fontes otimizadas (\`display=swap\`), sem bibliotecas pesadas desnecessárias.`,
+    `- **Acessibilidade:** Contraste WCAG AA+, \`aria-label\` em botões de ícone, navegação por teclado e estrutura semântica (\`<header>\`, \`<main>\`, \`<section>\`, \`<footer>\`, apenas um \`<h1>\`).`,
+    `- **Copywriting 100% Real em PT-BR:** Proibido usar *"Lorem Ipsum"*, textos em inglês, ou placeholders vazios. Todos os botões devem funcionar (âncoras suaves, links \`wa.me\`, link do Google Maps e redes sociais).`,
+    `- **Responsividade Testada:** Layout impecável tanto em telas mobile (375px) quanto desktop (1440px), sem overflow horizontal.`
   );
 
   return lines.join("\n");
