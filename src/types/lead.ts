@@ -47,3 +47,27 @@ export interface SearchResponse {
     };
   };
 }
+
+export interface EnrichedBusinessInfo {
+  fullAddress?: string;
+  postcode?: string;
+  neighborhood?: string;
+  email?: string;
+  instagram?: string;
+  facebook?: string;
+  tiktok?: string;
+  menuUrl?: string;
+  ifoodUrl?: string;
+  discoveredPhone?: string;
+  cuisine?: string;
+  description?: string;
+  openingHours?: string;
+  amenities: string[];
+  paymentMethods: string[];
+  webHighlights: Array<{
+    title: string;
+    snippet: string;
+    url: string;
+  }>;
+  sourcesChecked: string[];
+}
