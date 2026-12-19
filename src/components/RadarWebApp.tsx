@@ -370,7 +370,7 @@ export function RadarWebApp() {
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Prospecção comercial local via OpenStreetMap &amp; Overpass
+                Prospecção de microempresas locais • Sem bancos, postos ou grandes redes
               </p>
             </div>
           </div>
@@ -446,7 +446,7 @@ export function RadarWebApp() {
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="Formiga, MG"
+                    placeholder="Ex: Formiga, MG ou Belo Horizonte/Gutierrez"
                     required
                     className="w-full rounded-xl border border-slate-700 bg-slate-950/90 py-2.5 pl-10 pr-3.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   />

@@ -471,6 +471,148 @@ export function buildAddress(tags: Record<string, string>, fallbackCity: string)
   return segments.join(" - ");
 }
 
+const EXCLUDED_AMENITIES = new Set([
+  "bank",
+  "atm",
+  "fuel",
+  "charging_station",
+  "post_office",
+  "post_box",
+  "police",
+  "fire_station",
+  "townhall",
+  "courthouse",
+  "prison",
+  "embassy",
+  "public_building",
+  "community_centre",
+  "social_facility",
+  "school",
+  "college",
+  "university",
+  "kindergarten",
+  "library",
+  "place_of_worship",
+  "monastery",
+  "grave_yard",
+  "crematorium",
+  "parking",
+  "parking_entrance",
+  "parking_space",
+  "bicycle_parking",
+  "motorcycle_parking",
+  "bus_station",
+  "taxi",
+  "ferry_terminal",
+  "toilets",
+  "drinking_water",
+  "fountain",
+  "bench",
+  "shelter",
+  "recycling",
+  "waste_basket",
+  "waste_disposal",
+  "telephone",
+  "vending_machine",
+  "gambling",
+  "casino",
+  "hospital",
+  "marketplace",
+  "theatre",
+  "cinema",
+]);
+
+const EXCLUDED_SHOPS = new Set([
+  "lottery",
+  "mall",
+  "department_store",
+  "wholesale",
+  "kiosk",
+  "newsagent",
+  "ticket",
+  "money_lender",
+  "pawnbroker",
+  "bookmaker",
+  "vacant",
+]);
+
+const EXCLUDED_OFFICES = new Set([
+  "government",
+  "administrative",
+  "political_party",
+  "ngo",
+  "association",
+  "union",
+  "religion",
+  "educational_institution",
+  "telecommunication",
+  "energy_supplier",
+  "water_utility",
+  "courier",
+  "newspaper",
+  "diplomatic",
+]);
+
+/**
+ * Major Brazilian & global chains, banks, gas stations, lotteries, utilities,
+ * and public institutions that should NEVER be prospected as microbusinesses.
+ */
+const EXCLUDED_BRAND_PATTERNS: RegExp[] = [
+  // Bancos, cooperativas e caixas eletrônicos
+  /\b(bradesco|itau|santander|banco do brasil|caixa economica|caixa aqui|sicoob|sicredi|banrisul|banco24horas|banco 24|safra|btg|nubank|inter|c6 bank|mercantil do brasil|banco original|banco pan|bmg|credisis|unicred|crefisa|agibank)\b/i,
+  // Lotéricas e Correios
+  /\b(loterica|loteria|casa loterica|correios|agencia dos correios|sedex)\b/i,
+  // Postos de combustível e redes automotivas grandes
+  /\b(posto br|petrobras|ipiranga|shell|posto ale|raizen|vibra|texaco|esso|posto de combustivel|auto posto|autoposto|localiza|movida|unidas|dpaschoal)\b/i,
+  // Grandes redes de farmácias
+  /\b(drogasil|droga raia|drogaria araujo|araujo|drogarias pacheco|pacheco|pague menos|ultrafarma|panvel|drogaria sao paulo|drogaria venancio|drogaria onofre|extrafarma|farmacia nissei|drogal|drogaria minas brasil|drogaria americana)\b/i,
+  // Grandes redes de supermercados e atacarejos
+  /\b(carrefour|assai|atacadao|pao de acucar|extra supermercado|supermercados bh|epa supermercados|epa plus|mart minas|verdemar|supernosso|super nosso|sam'?s club|makro|dia supermercado|mercado dia|guanabara|mundial|bistek|angeloni|condor|zafari|zaffari|mateus|mix mateus|abc supermercado|supermercado abc|apoio mineiro|villefort)\b/i,
+  // Fast food e grandes franquias de alimentação
+  /\b(mcdonald'?s|burger king|subway|kfc|popeyes|bob'?s|giraffas|habib'?s|domino'?s|pizza hut|outback|madero|starbucks|cacau show|kopenhagen|brasil cacau|bacio di latte|chiquinho sorvetes|spoleto|china in box|ragazzo|coco bambu|paris 6|tgi fridays|jerônimo|jeronimo|acai concept|oakberry|rei do mate|casa do pao de queijo|havanna|dunkin)\b/i,
+  // Grandes redes de varejo, moda, departamento e cosméticos
+  /\b(o boticario|boticario|natura|quem disse berenice|magazine luiza|magalu|casas bahia|ponto frio|pontofrio|lojas americanas|americanas|renner|lojas renner|c&a|riachuelo|zara|havan|pernambucanas|hering|centauro|decathlon|kalunga|leroy merlin|telhanorte|cassol|tumelero|sodimac|tok&stok|etna|marisa|youcom|cea|arezzo|schutz|vivara|pandora|polishop|multilaser|fast shop|nagem|le biscuit|caçula|cacula|ortobom|colchoes castor)\b/i,
+  // Pet shops grandes, óticas de rede, academias de rede, idiomas, viagens, telecom
+  /\b(cobasi|petz|petlove|oticas carol|oticas diniz|chilli beans|smart fit|bluefit|bodytech|bio ritmo|cvc|decolar|wizard|fisk|ccaa|cna|kumon|cultura inglesa|yazigi|microlins|senac|senai|sesi|sesc|sebrae)\b/i,
+  // Operadoras, concessionárias, planos de saúde e laboratórios gigantes
+  /\b(vivo|claro|tim|oi fibra|sky|net|cemig|copasa|sabesp|enel|light|cpfl|neoenergia|sanepar|embasa|cedae|unimed|hapvida|notredame|amil|sulamerica|hermes pardini|laboratorio pardini|sabin|fleury|dasa|lavoisier|delboni|bronstein|sao marcos|laboratorio sao marcos)\b/i,
+  // Órgãos públicos, saúde pública, igrejas e ensino público
+  /\b(prefeitura|camara municipal|forum|tribunal|ministerio publico|defensoria|policia|delegacia|detran|inss|receita federal|procon|cartorio|igreja|paroquia|capela|assembleia de deus|batista|adventista|quadrangular|universal do reino|escola estadual|escola municipal|colegio estadual|creche municipal|upa |ubs |posto de saude|unidade basica|hospital municipal|santa casa|pronto socorro|estacao |terminal rodoviario|rodoviaria)\b/i,
+];
+
+export function isExcludedNonMicrobusiness(tags: Record<string, string>): boolean {
+  // 1. Exclude non-microbusiness OSM categories
+  if (tags.amenity && EXCLUDED_AMENITIES.has(tags.amenity.toLowerCase())) {
+    return true;
+  }
+  if (tags.shop && EXCLUDED_SHOPS.has(tags.shop.toLowerCase())) {
+    return true;
+  }
+  if (tags.office && EXCLUDED_OFFICES.has(tags.office.toLowerCase())) {
+    return true;
+  }
+
+  // 2. OSM Name Suggestion Index tags: major national/international chains & franchises
+  if (tags["brand:wikidata"] || tags["operator:wikidata"]) {
+    return true;
+  }
+
+  // 3. Match normalized name/brand/operator against known Brazilian/global chains & institutions
+  const combined = normalizeText(
+    [tags.name, tags.brand, tags.operator, tags.short_name]
+      .filter(Boolean)
+      .join(" ")
+  );
+
+  for (const pattern of EXCLUDED_BRAND_PATTERNS) {
+    if (pattern.test(combined)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function transformOverpassElement(
   el: OverpassElement,
   fallbackCity: string
@@ -483,6 +625,9 @@ export function transformOverpassElement(
     tags.shop || tags.amenity || tags.office || tags.craft || tags.healthcare
   );
   if (!hasBusinessTag) return null;
+
+  // Focus strictly on local microbusinesses (exclude banks, gas stations, lotteries, big chains, public entities)
+  if (isExcludedNonMicrobusiness(tags)) return null;
 
   const lat = el.type === "node" ? el.lat : el.center?.lat;
   const lon = el.type === "node" ? el.lon : el.center?.lon;

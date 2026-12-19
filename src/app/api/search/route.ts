@@ -43,15 +43,101 @@ interface NominatimReverseResult {
   };
 }
 
+function buildGeocodeCandidates(rawInput: string): string[] {
+  const cleaned = rawInput
+    .replace(/[\/|\\]+/g, ", ")
+    .replace(/\s+-\s+/g, ", ")
+    .replace(/\s*,\s*/g, ", ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const parts = cleaned
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const candidates = new Set<string>();
+
+  if (parts.length >= 2) {
+    const lastPart = parts[parts.length - 1];
+    const isStateCode = /^[a-zA-Z]{2}$/.test(lastPart);
+
+    // If user typed "Belo Horizonte/gutierrez" (City/Neighborhood without UF),
+    // Nominatim matches "gutierrez, Belo Horizonte" much more accurately first!
+    if (!isStateCode) {
+      candidates.add([...parts].reverse().join(", "));
+      candidates.add(`${[...parts].reverse().join(", ")}, Brasil`);
+    }
+    candidates.add(parts.join(", "));
+    candidates.add(`${parts.join(", ")}, Brasil`);
+  } else if (cleaned) {
+    candidates.add(cleaned);
+    candidates.add(`${cleaned}, Brasil`);
+  }
+
+  return Array.from(candidates);
+}
+
+async function geocodeWithPhoton(query: string): Promise<{
+  lat: number;
+  lon: number;
+  displayName: string;
+} | null> {
+  try {
+    const params = new URLSearchParams({
+      q: query,
+      limit: "1",
+    });
+    const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`, {
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      features?: Array<{
+        geometry?: { coordinates?: [number, number] };
+        properties?: {
+          name?: string;
+          district?: string;
+          city?: string;
+          state?: string;
+          country?: string;
+        };
+      }>;
+    };
+    const feature = data.features?.[0];
+    const coords = feature?.geometry?.coordinates;
+    if (!coords || coords.length < 2) return null;
+
+    const props = feature.properties ?? {};
+    const label = [props.name, props.district, props.city, props.state]
+      .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx)
+      .join(", ");
+
+    return {
+      lat: coords[1],
+      lon: coords[0],
+      displayName: label || query,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function geocodeCity(city: string): Promise<{
   lat: number;
   lon: number;
   displayName: string;
 } | null> {
-  const tryFetch = async (countryCodes?: string) => {
+  const candidates = buildGeocodeCandidates(city);
+
+  const tryNominatim = async (q: string, countryCodes?: string) => {
     const params = new URLSearchParams({
       format: "json",
-      q: city,
+      q,
       limit: "1",
     });
     if (countryCodes) {
@@ -66,7 +152,7 @@ async function geocodeCity(city: string): Promise<{
           "Accept-Language": "pt-BR,pt;q=0.9",
           Accept: "application/json",
         },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(9000),
         next: { revalidate: 86400 },
       }
     );
@@ -81,8 +167,24 @@ async function geocodeCity(city: string): Promise<{
     };
   };
 
-  // Prefer Brazil first, then global fallback
-  return (await tryFetch("br")) ?? (await tryFetch());
+  // 1. Try Nominatim in Brazil for each normalized candidate
+  for (const candidate of candidates) {
+    const found = await tryNominatim(candidate, "br");
+    if (found) return found;
+  }
+
+  // 2. Fallback to Photon (OpenStreetMap geocoder, very forgiving with Bairro/Cidade)
+  for (const candidate of candidates.slice(0, 2)) {
+    const found = await geocodeWithPhoton(candidate);
+    if (found) return found;
+  }
+
+  // 3. Global Nominatim fallback
+  if (candidates[0]) {
+    return await tryNominatim(candidates[0]);
+  }
+
+  return null;
 }
 
 async function reverseGeocode(lat: number, lon: number): Promise<string> {
